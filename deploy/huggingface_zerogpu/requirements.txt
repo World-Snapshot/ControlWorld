@@ -1,2 +1,22 @@
-./plugins/WSMs
-
+# Keep this file self-contained: Hugging Face installs requirements before it
+# copies the Space repository, so local paths such as ./plugins/WSMs are not
+# available during the build.  The WSM source is bundled and added to sys.path
+# by app.py/model_setup.py.
+accelerate>=1.2.0
+av>=13.0.0
+diffusers>=0.40.0
+einops>=0.8.0
+huggingface-hub>=0.36.0
+lightning>=2.1,<2.6
+matplotlib>=3.9.3
+numpy>=1.26.4,<3
+opencv-python-headless>=4.10.0
+peft>=0.18.0
+Pillow>=10.0.0
+PyYAML>=6.0
+safetensors>=0.5.0
+scipy>=1.14.0
+sentencepiece>=0.2.0
+torchvision>=0.20.0
+tqdm>=4.66.0
+transformers>=5.0.0

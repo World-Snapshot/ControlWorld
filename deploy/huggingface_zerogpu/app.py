@@ -244,7 +244,13 @@ def stream_inference(request: dict[str, Any]):
 
 
 CSS = """
-html, body { width: 100% !important; margin: 0 !important; }
+html, body {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
 .gradio-container,
 .gradio-container > .main,
 .gradio-container .contain,
@@ -257,7 +263,13 @@ html, body { width: 100% !important; margin: 0 !important; }
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
-.gradio-container { padding: 0 !important; }
+.gradio-container {
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
 #wsm-zero-nav {
   align-items: center; background: #fff; border-bottom: 1px solid #a2a9b1;
   box-shadow: 0 2px 4px rgba(0,0,0,.1); display: flex; justify-content: space-between;
@@ -270,7 +282,18 @@ html, body { width: 100% !important; margin: 0 !important; }
 body[data-theme="dark"] #wsm-zero-nav { background: #111820; border-color: #394653; }
 body[data-theme="dark"] #wsm-zero-nav strong { color: #eef3f8; }
 body[data-theme="dark"] #wsm-zero-nav a { color: #8bb7ff; }
-#wsm-standalone-root { width: 100% !important; max-width: none !important; min-height: 100vh; }
+#wsm-standalone-root {
+  width: 100% !important;
+  max-width: none !important;
+  height: calc(100vh - 122px) !important;
+  height: calc(100dvh - 122px) !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: scroll !important;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
 footer { display:none !important; }
 """
 

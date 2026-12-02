@@ -106,6 +106,7 @@ def main() -> None:
         "prompt": record.get("prompt", ""),
         "exact_prompt_only": bool(record.get("exact_prompt_only", False)),
         "paper_demo": not args.custom_input,
+        "paper_demo_id": record["id"] if not args.custom_input else "",
         "paper_output_view": record.get("paper_output_view", "native"),
         "steps": int(record.get("steps", 10)),
         "size": int(record.get("size", 480)),

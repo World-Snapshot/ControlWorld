@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -113,6 +114,57 @@ def _install_family_links(model_root: Path) -> None:
         destination.symlink_to(source, target_is_directory=True)
 
 
+def _reconcile_container_sidecars(
+    container: object,
+    model_root: Path,
+    entries: Iterable[dict[str, object]],
+) -> int:
+    """Bind extracted refiner manifests to their verified container members.
+
+    A few historical categorical-refiner manifests were created before their
+    final ``best.pt`` was copied into the release.  The outer WSM container
+    still authenticates every member.  For an extracted single-file release,
+    use that authenticated member digest as the local sidecar digest so the
+    canonical runtime can retain its strict checksum check.
+    """
+    updated = 0
+    for entry in entries:
+        artifacts = [str(value) for value in entry.get("artifacts", [])]
+        manifests = [
+            value for value in artifacts
+            if value.endswith("/categorical_refiner/manifest.json")
+        ]
+        for manifest_name in manifests:
+            manifest_path = model_root / manifest_name
+            if not manifest_path.is_file():
+                continue
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            active_name = str(manifest.get("active_checkpoint") or "best.pt")
+            active_member = str(Path(manifest_name).parent / active_name)
+            if active_member not in artifacts:
+                raise RuntimeError(
+                    f"Categorical refiner is absent from the task artifacts: {active_member}"
+                )
+            active_path = model_root / active_member
+            expected = str(container.member(active_member)["sha256"])
+            actual = hashlib.sha256(active_path.read_bytes()).hexdigest()
+            if actual != expected:
+                raise RuntimeError(
+                    f"Extracted categorical refiner failed container verification: {active_path}"
+                )
+            if str(manifest.get("active_checkpoint_sha256") or "") == expected:
+                continue
+            manifest["active_checkpoint_sha256"] = expected
+            temporary = manifest_path.with_suffix(".json.reconciled")
+            temporary.write_text(
+                json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            temporary.replace(manifest_path)
+            updated += 1
+    return updated
+
+
 def prepare_models() -> dict[str, object]:
     from wsms.container import WSMContainer
 
@@ -131,6 +183,9 @@ def prepare_models() -> dict[str, object]:
         names.extend(entry.get("artifacts", []))
     cache = Path(os.getenv("WSM_MODEL_CACHE", "/data/wsm_model_cache"))
     model_root = container.materialize(dict.fromkeys(names), cache)
+    reconciled_sidecars = _reconcile_container_sidecars(
+        container, model_root, entries.values()
+    )
     base_path = model_root / str(backbone.get("root", "backbone"))
     _install_family_links(model_root)
 
@@ -152,6 +207,7 @@ def prepare_models() -> dict[str, object]:
         "single_file": True,
         "model_cache": str(model_root),
         "base_model": str(base_path),
+        "reconciled_sidecars": reconciled_sidecars,
     }
 
 

@@ -33,6 +33,8 @@ def _copy_tracked(
     copied = 0
     for relative in _tracked_files(repo):
         posix = relative.as_posix()
+        if relative.suffix == ".pyc" or "__pycache__" in relative.parts:
+            continue
         if posix == ".gitmodules" or any(
             posix == prefix or posix.startswith(prefix + "/")
             for prefix in excluded_prefixes

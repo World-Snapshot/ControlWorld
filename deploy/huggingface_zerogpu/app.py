@@ -183,7 +183,9 @@ def cpu_request(payload: dict[str, Any]) -> dict[str, Any]:
 def estimate_request_duration(request: dict[str, Any]) -> int:
     steps = int((request or {}).get("steps", 10))
     composite = bool((request or {}).get("composite", False))
-    return min(300, 100 + steps * 8 + (80 if composite else 0))
+    # Anonymous ZeroGPU visitors are limited to a 120-second request.  Keep the
+    # public demo inside that limit; the local 10-step runs complete in 52-79s.
+    return min(120, 100 + steps * 8 + (80 if composite else 0))
 
 
 def _create_synchronous_job(
